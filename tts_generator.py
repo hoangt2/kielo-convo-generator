@@ -586,6 +586,9 @@ def _tidy_silence(pcm_bytes):
     return out.raw_data if len(out) > 100 else pcm_bytes
 
 
+END_CLICK_MAX_MS = 20
+
+
 def _trim_end_click(pcm_bytes):
     """Drop a click after the take has already gone quiet.
 
@@ -593,6 +596,11 @@ def _trim_end_click(pcm_bytes):
     2026-11-06: silence at -77 dB under the peak, then a last 10 ms at -19 to -32). That is a
     click, not a cut word: cut everything after the last quiet 10 ms frame in the final 80 ms,
     so the take neither clicks nor looks clipped to _ends_mid_sound.
+
+    Only a tail of at most END_CLICK_MAX_MS counts as a click. Before 2026-12-03 anything up to
+    70 ms after a quiet frame was cut, which also removed real sounds: the silent closure of a
+    stop consonant is a quiet frame, so the final vowel after it went ("kuudelta" came out as
+    "kuudelt", Tung: "some sentence were cut short"). A vowel lasts well over 20 ms.
     """
     from pydub import AudioSegment
     if not pcm_bytes:
@@ -603,7 +611,7 @@ def _trim_end_click(pcm_bytes):
         return pcm_bytes
     quiet = _peak_dbfs(seg) - END_QUIET_BELOW_PEAK_DB
     n = len(seg)
-    for end in range(n, n - 80, -10):           # last 8 frames, latest first
+    for end in range(n, n - END_CLICK_MAX_MS - 10, -10):   # cut at most END_CLICK_MAX_MS
         if seg[end - 10:end].dBFS < quiet:
             return seg[:end].raw_data if end < n else pcm_bytes
     return pcm_bytes
