@@ -9,6 +9,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
 from elevenlabs.client import ElevenLabs
+from voice_bans import BANNED_VOICES, replacement_for
 
 # --- Configuration (Modified) ---
 CONVERSATION_SCRIPTS_DIR = "scripts"
@@ -643,6 +644,10 @@ def synthesize_line(elevenlabs_client, item, target_iso, locator, index, total, 
     expected = item.get("text", "")
     text = sanitize_cues(strip_clarity_cues(item.get("tts_text") or expected))
     voice_id = item.get("voice_id", "")
+    if voice_id in BANNED_VOICES:   # an older script may still carry a banned voice
+        new_id = replacement_for(voice_id)
+        print(f"   🚫 voice {voice_id} is banned ({BANNED_VOICES[voice_id][1]}); using {new_id}")
+        voice_id = new_id
     iso = _line_language(item, target_iso)
     # Series overrides apply only to target-language lines, and never override an
     # explicit per-line tts_text.

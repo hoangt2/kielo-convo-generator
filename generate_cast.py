@@ -28,6 +28,7 @@ from google.genai import types
 
 import series_paths
 from generate_ideas_json import VOICES, normalize_age
+from voice_bans import is_banned
 
 load_dotenv()
 MODEL = "gemini-2.5-pro"
@@ -110,6 +111,8 @@ def native_voice_pool(language):
         labels = getattr(v, "labels", {}) or {}
         if (labels.get("language") or "").lower() != iso.lower():
             continue  # native only — a voice merely "verified" in the language isn't enough
+        if is_banned(v.voice_id):
+            continue  # voice_bans.py: never cast again
         pool.append({
             "voice_id": v.voice_id,
             "gender": (labels.get("gender") or "").lower(),
