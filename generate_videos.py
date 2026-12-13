@@ -1,7 +1,7 @@
 import os
 import sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 import subprocess
 
 from script_archive import archive_script
@@ -10,7 +10,10 @@ from script_archive import archive_script
 ILLUSTRATION_FOLDER = Path("illustrations")
 MP3_FOLDER = Path("mp3")
 OUTPUT_FOLDER = Path("output_videos")
-VIDEO_RESOLUTION = (720, 1280) 
+# Phones are 1080 px wide or more; a 720 px video is upscaled ~1.5x on every one.
+VIDEO_RESOLUTION = (1080, 1920)
+# One still picture per video, so CRF 18 (visually lossless) costs little.
+VIDEO_CRF = "18"
 
 OUTPUT_FOLDER.mkdir(exist_ok=True)
 
@@ -18,7 +21,8 @@ def prepare_image(image_path, target_size, temp_dir=Path("temp")):
     temp_dir.mkdir(exist_ok=True)
     
     img = Image.open(image_path).convert("RGB")
-    img = img.resize(target_size)
+    # Crop to 9:16 instead of stretching (gemini 9:16 output is 768x1344, slightly wider).
+    img = ImageOps.fit(img, target_size, Image.Resampling.LANCZOS)
     temp_path = temp_dir / f"{Path(image_path).stem}_resized.png"
     img.save(temp_path)
     return temp_path
@@ -77,10 +81,14 @@ else:
                 "-i", str(audio_path),
                 "-c:v", "libx264",
                 "-tune", "stillimage",
+                "-preset", "slow",
+                "-crf", VIDEO_CRF,
+                "-r", "25",
                 "-c:a", "aac",
                 "-b:a", "192k",
                 "-pix_fmt", "yuv420p",
                 "-shortest",
+                "-movflags", "+faststart",
                 str(output_path)
             ]
 
