@@ -144,9 +144,12 @@ def add_background_music(
                 input_video.video,
                 mixed_audio,
                 str(temp_output_path), # <--- WRITE TO TEMP FILE
-                vcodec='libx264',
+                # Copy the picture: generate_videos.py already encoded it, and a second
+                # libx264 pass at default quality softened every video.
+                vcodec='copy',
                 acodec='aac',
-                pix_fmt='yuv420p',
+                audio_bitrate='192k',
+                movflags='+faststart',
                 strict='experimental',
                 shortest=None
             )
